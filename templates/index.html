@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AI Quiz Generator</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0f;--glass:rgba(255,255,255,0.04);--glass-b:rgba(255,255,255,0.08);--glass-s:0 8px 32px rgba(0,0,0,0.5);--cyan:#00f0ff;--purple:#8b5cf6;--pink:#ec4899;--success:#10b981;--danger:#ef4444;--text:#f1f5f9;--text2:#94a3b8;--radius:16px;--r2:10px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 16px 60px;background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(139,92,246,0.12),transparent)}
+.container{width:100%;max-width:780px;margin:0 auto}
+h1{text-align:center;font-size:clamp(1.3rem,4vw,2rem);font-weight:800;margin:40px 0 6px;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.subtitle{text-align:center;color:var(--text2);margin-bottom:36px;font-size:clamp(.85rem,2.5vw,.95rem)}
+.card{background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-b);border-radius:var(--radius);box-shadow:var(--glass-s);padding:28px 24px;margin-bottom:20px}.card h2{font-size:1.25rem;font-weight:700;margin-bottom:16px;color:var(--text)}
+.screen{display:none}.screen.active{display:block;animation:fadeIn .4s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.drop-zone{border:2px dashed var(--glass-b);border-radius:var(--radius);padding:48px 24px;text-align:center;cursor:pointer;transition:all .3s}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--purple);background:rgba(139,92,246,0.08);transform:scale(1.01)}
+.browse-btn{display:inline-block;margin-top:12px;background:linear-gradient(135deg,var(--purple),var(--cyan));color:#fff;padding:10px 28px;border-radius:var(--r2);font-weight:600;border:none;cursor:pointer;transition:all .3s;box-shadow:0 0 20px rgba(139,92,246,0.25)}.browse-btn:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(139,92,246,0.4)}
+#file-input{display:none}
+.file-info{margin-top:16px;padding:12px 16px;background:rgba(255,255,255,0.03);border-radius:var(--r2);font-size:.9rem;border:1px solid var(--glass-b)}.file-info.success{border-left:3px solid var(--success);color:var(--success)}.file-info.error{border-left:3px solid var(--danger);color:var(--danger)}
+#slide-preview{margin-top:12px;max-height:200px;overflow-y:auto;background:rgba(0,0,0,0.2);border-radius:var(--r2);padding:12px;font-size:.85rem;white-space:pre-wrap;color:var(--text2);border:1px solid var(--glass-b);line-height:1.6}
+.form-group{margin-bottom:20px}.form-group label{display:block;font-weight:600;margin-bottom:6px;font-size:.9rem;color:var(--text2)}.form-group input,.form-group select{width:100%;padding:12px 14px;border:1px solid var(--glass-b);border-radius:var(--r2);font-size:1rem;background:rgba(255,255,255,0.03);color:var(--text)}.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,92,246,0.2)}.form-group option{background:#12121a;color:var(--text)}
+.form-row{display:flex;gap:16px;flex-wrap:wrap}.form-row .form-group{flex:1;min-width:140px}@media(max-width:600px){.form-row{flex-direction:column;gap:0}}
+.chk-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px}.chk-row label{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--text2);cursor:pointer}.chk-row input[type="checkbox"]{accent-color:var(--purple);width:16px;height:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 28px;font-size:1rem;font-weight:600;border-radius:var(--r2);border:none;cursor:pointer;width:100%}.btn:disabled{opacity:.4;cursor:not-allowed}.btn-sm{padding:8px 16px;font-size:.85rem;width:auto}
+.btn-primary{background:linear-gradient(135deg,var(--purple),var(--cyan));color:#fff;box-shadow:0 0 20px rgba(139,92,246,0.2)}.btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 0 30px rgba(139,92,246,0.35)}
+.btn-success{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 0 20px rgba(16,185,129,0.2)}.btn-success:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 0 30px rgba(16,185,129,0.35)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--glass-b)}.btn-outline:hover:not(:disabled){background:rgba(255,255,255,0.05);border-color:var(--text2)}
+.btn-row{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}.btn-row .btn{flex:1;min-width:120px}
+.spinner-container{display:none;flex-direction:column;align-items:center;padding:48px 24px;text-align:center}.spinner-container.active{display:flex}
+.spinner{width:52px;height:52px;border-radius:50%;background:conic-gradient(from 0deg,var(--purple),var(--cyan),var(--pink),var(--purple));-webkit-mask:radial-gradient(farthest-side,transparent calc(100%-5px),#000 calc(100%-4px));mask:radial-gradient(farthest-side,transparent calc(100%-5px),#000 calc(100%-4px));animation:spinGrad 1.4s linear infinite;margin-bottom:16px}@keyframes spinGrad{to{transform:rotate(360deg)}}.spinner-text{color:var(--text2);font-size:.95rem}
+.progress-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;font-size:.85rem;color:var(--text2)}.progress-track{flex:1;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;margin:0 12px;overflow:hidden}.progress-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));border-radius:3px}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--cyan);min-width:36px;text-align:right}.timer.warning{color:#f59e0b}.timer.danger{color:var(--danger)}
+.question-text{font-size:clamp(1rem,3vw,1.15rem);font-weight:600;line-height:1.6;margin-bottom:20px;animation:fadeIn .3s ease-out}
+.q-actions{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.q-actions button{background:rgba(255,255,255,0.04);border:1px solid var(--glass-b);color:var(--text2);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.8rem}.q-actions button:hover{background:rgba(255,255,255,0.08);color:var(--text)}
+.hint-box{margin-top:12px;padding:10px 12px;background:rgba(0,240,255,0.06);border-radius:var(--r2);font-size:.85rem;color:var(--cyan);border:1px solid rgba(0,240,255,0.15);display:none}.hint-box.show{display:block}
+.options{display:flex;flex-direction:column;gap:10px}
+.option{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:2px solid var(--glass-b);border-radius:var(--r2);cursor:pointer;background:rgba(255,255,255,0.02)}.option:hover{border-color:var(--purple);background:rgba(139,92,246,0.06);transform:scale(1.02)}.option.selected{border-color:var(--cyan);background:rgba(0,240,255,0.06);box-shadow:0 0 15px rgba(0,240,255,0.1)}
+.option .letter{flex-shrink:0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,0.06);font-weight:700;font-size:.85rem;color:var(--text2)}.option.selected .letter{background:linear-gradient(135deg,var(--purple),var(--cyan));color:#fff}.option input[type="radio"]{display:none}
+.score-card{text-align:center;padding:32px 16px}.score-number{font-size:clamp(2.5rem,8vw,4rem);font-weight:800;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}.score-label{color:var(--text2);font-size:1rem;margin-top:4px}.score-percentage{font-size:clamp(1.1rem,3.5vw,1.35rem);font-weight:700;margin-top:8px}
+.percentage-high{color:var(--success)}.percentage-mid{color:#f59e0b}.percentage-low{color:var(--danger)}
+.review-item{border:1px solid var(--glass-b);border-radius:var(--r2);padding:16px;margin-bottom:16px;background:rgba(255,255,255,0.02)}.review-item.correct{border-left:3px solid var(--success)}.review-item.wrong{border-left:3px solid var(--danger)}.review-q{font-weight:600;color:var(--text);margin-bottom:8px}
+.review-answer{font-size:.9rem;margin-bottom:4px}.review-answer .label{font-weight:600;color:var(--text2);margin-right:4px}.review-answer.correct-ans{color:var(--success)}.review-answer.wrong-ans{color:var(--danger)}
+.explanation{margin-top:8px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:var(--r2);font-size:.85rem;line-height:1.6;color:var(--text2);border:1px solid var(--glass-b)}.explanation strong{color:var(--cyan)}
+.error-msg{background:rgba(239,68,68,0.1);color:var(--danger);padding:12px 16px;border-radius:var(--r2);font-size:.9rem;margin-bottom:16px;border:1px solid rgba(239,68,68,0.2);display:none}.error-msg.active{display:block}
+.history-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:12px}.history-table th,.history-table td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--glass-b);color:var(--text2)}.history-table th{color:var(--text);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px}
+.resume-banner{background:rgba(0,240,255,0.06);border:1px solid rgba(0,240,255,0.15);border-radius:var(--r2);padding:12px 16px;margin-bottom:16px;display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.resume-banner.show{display:flex}.resume-banner span{color:var(--cyan);font-size:.9rem}
+@media print{body{background:#fff!important;color:#000!important;padding:0!important}.card{box-shadow:none!important;border:1px solid #ddd!important;backdrop-filter:none!important;background:#fff!important}h1{background:none!important;-webkit-text-fill-color:#000!important;color:#000!important}.btn,.browse-btn,.q-actions button,.spinner,.resume-banner{display:none!important}.screen.active{animation:none!important}.screen{display:block!important}.review-item{border:1px solid #ddd!important;break-inside:avoid}}
+@media(max-width:480px){body{padding:12px 10px 40px}h1{margin:28px 0 4px}.card{padding:20px 14px}.drop-zone{padding:32px 16px}.option{padding:12px}.option .letter{width:26px;height:26px}}
+</style>
+</head><body>
+<div class="container">
+<h1>🧠 AI Quiz Generator</h1>
+<p class="subtitle">Upload PowerPoint decks and let AI create a custom quiz</p>
+<div id="error-display" class="error-msg"></div>
+<div id="resume-banner" class="resume-banner"><span>⏳ You have a quiz in progress</span><div><button class="btn btn-sm btn-primary" id="resume-yes">Resume</button><button class="btn btn-sm btn-outline" id="resume-no" style="margin-left:8px">Start Fresh</button></div></div>
+<!-- Screen 1: Upload -->
+<div id="screen-upload" class="screen active">
+<div class="card"><h2>📂 Upload Presentation(s)</h2>
+<div class="drop-zone" id="drop-zone"><div class="icon">📄</div><p>Drag & drop .pptx files here, or click to browse</p>
+<button class="browse-btn" type="button" id="browse-btn">Browse Files</button>
+<input type="file" id="file-input" accept=".pptx" multiple></div>
+<div id="file-info" class="file-info" style="display:none;"></div>
+<div id="slide-preview" style="display:none;"></div>
+<div id="history-container" style="display:none;"><h3 style="font-size:1rem;font-weight:600;margin:16px 0 8px;color:var(--text2)">📊 Score History</h3>
+<table class="history-table"><thead><tr><th>Date</th><th>Score</th><th>%</th></tr></thead><tbody id="history-body"></tbody></table></div>
+<button class="btn btn-primary" id="continue-btn" disabled style="margin-top:16px;">Continue →</button>
+</div></div>
+
+<!-- Screen 2: Config -->
+<div id="screen-config" class="screen">
+<div class="card"><h2>⚙️ Quiz Configuration</h2>
+<div class="form-row">
+<div class="form-group"><label for="num-questions">Number of Questions</label><input type="number" id="num-questions" min="5" max="30" value="10"><small style="color:var(--text2);font-size:.8rem;">5-30</small></div>
+<div class="form-group"><label for="difficulty">Difficulty</label><select id="difficulty"><option value="simple">Simple</option><option value="medium" selected>Medium</option><option value="complex">Complex</option></select></div>
+<div class="form-group"><label for="quiz-timer">Timer</label><select id="quiz-timer"><option value="0">Off</option><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option></select></div>
+</div>
+<div class="chk-row"><label><input type="checkbox" id="shuffle-q"> Shuffle Questions</label><label><input type="checkbox" id="shuffle-o"> Shuffle Options</label></div>
+<button class="btn btn-primary" id="generate-btn">🚀 Generate Quiz</button>
+<div class="spinner-container" id="spinner"><div class="spinner"></div><p class="spinner-text">Generating quiz with AI…</p></div>
+<div id="config-error" class="error-msg"></div>
+</div></div>
+
+<!-- Screen 3: Quiz -->
+<div id="screen-quiz" class="screen">
+<div class="card">
+<div class="progress-bar">
+<span id="q-counter">1 of 10</span>
+<div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:10%"></div></div>
+<span class="timer" id="timer">00:00</span></div>
+<div id="quiz-content"></div>
+<div class="btn-row">
+<button class="btn btn-outline" id="prev-btn" disabled>← Previous</button>
+<button class="btn btn-primary" id="next-btn">Next →</button>
+</div></div></div>
+
+<!-- Screen 4: Results -->
+<div id="screen-results" class="screen">
+<div class="card score-card" id="score-card"></div>
+<div class="btn-row">
+<button class="btn btn-outline" id="review-wrong-btn" style="display:none">❌ Review Incorrect</button>
+<button class="btn btn-outline" id="show-all-btn" style="display:none">📋 Show All</button>
+<button class="btn btn-primary" id="pdf-btn">📥 Download PDF</button>
+</div>
+<div id="review-list"></div>
+<div class="btn-row" style="margin-top:12px;">
+<button class="btn btn-outline" id="retake-btn">🔄 Retake Quiz</button>
+<button class="btn btn-primary" id="new-quiz-btn">📄 Upload New</button>
+</div></div>
+</div><!-- end container -->
+<script>
+let state={slides:null,questions:[],currentQ:0,answers:{},timerSeconds:0,timerMax:0,timerInterval:null,shuffleQ:false,shuffleO:false,optionMap:{},quizActive:false,totalTime:0};
+function showScreen(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active")}
+function showError(m){const e=document.getElementById("error-display");e.textContent=m;e.classList.add("active")}
+function hideError(){document.getElementById("error-display").classList.remove("active")}
+function showCfgErr(m){const e=document.getElementById("config-error");e.textContent=m;e.classList.add("active")}
+function hideCfgErr(){document.getElementById("config-error").classList.remove("active")}
+// Shuffle helper
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Local Storage: Save/Restore Quiz
+function saveProgress(){try{const d={questions:state.questions,currentQ:state.currentQ,answers:state.answers,timerSeconds:state.timerSeconds,timerMax:state.timerMax,shuffleQ:state.shuffleQ,shuffleO:state.shuffleO,optionMap:state.optionMap,totalTime:state.totalTime};localStorage.setItem("quizgen_progress",JSON.stringify(d))}catch(e){}}
+function clearProgress(){localStorage.removeItem("quizgen_progress")}
+function loadProgress(){try{const d=JSON.parse(localStorage.getItem("quizgen_progress"));if(d&&d.questions&&d.questions.length){document.getElementById("resume-banner").classList.add("show");return d}}catch(e){}return null}
+// Score History
+function saveScore(score,total,pct){try{let h=JSON.parse(localStorage.getItem("quizgen_history")||"[]");h.unshift({date:new Date().toLocaleDateString(),score:score,total:total,pct:pct});if(h.length>20)h=h.slice(0,20);localStorage.setItem("quizgen_history",JSON.stringify(h))}catch(e){}}
+function loadHistory(){try{return JSON.parse(localStorage.getItem("quizgen_history")||"[]")}catch(e){return[]}}
+function renderHistory(){const h=loadHistory();const c=document.getElementById("history-container");const b=document.getElementById("history-body");if(!h.length){c.style.display="none";return}c.style.display="block";b.innerHTML=h.map(r=>`<tr><td>${r.date}</td><td>${r.score}/${r.total}</td><td>${r.pct}%</td></tr>`).join("")}
+// TTS
+let ttsEnabled="speechSynthesis"in window;
+function speakText(t){if(!ttsEnabled)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=0.9;u.pitch=1;window.speechSynthesis.speak(u)}
+// UPLOAD
+const dz=document.getElementById("drop-zone"),fi=document.getElementById("file-input"),bb=document.getElementById("browse-btn");
+const fI=document.getElementById("file-info"),sP=document.getElementById("slide-preview"),cB=document.getElementById("continue-btn");
+bb.onclick=()=>fi.click();dz.onclick=()=>fi.click();
+dz.ondragover=e=>{e.preventDefault();dz.classList.add("drag-over")};
+dz.ondragleave=()=>dz.classList.remove("drag-over");
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove("drag-over");if(e.dataTransfer.files.length)handleFiles(e.dataTransfer.files)};
+fi.onchange=()=>{if(fi.files.length)handleFiles(fi.files)};
+async function handleFiles(files){
+const fileList=[...files].filter(f=>f.name.toLowerCase().endsWith(".pptx"));
+if(!fileList.length){fI.style.display="block";fI.className="file-info error";fI.innerHTML="<strong>Error:</strong> No .pptx files found.";sP.style.display="none";cB.disabled=true;return}
+fI.style.display="block";fI.className="file-info";fI.innerHTML="<strong>Uploading "+fileList.length+" file(s)…</strong>";
+const fd=new FormData();fileList.forEach(f=>fd.append("files",f));
+try{
+const r=await fetch("/upload",{method:"POST",body:fd});
+const d=await r.json();
+if(!r.ok)throw new Error(d.error||"Upload failed");
+fI.className="file-info success";
+fI.innerHTML="<strong>✓</strong> "+d.files.join(", ")+" ("+d.slide_count+" slide"+(d.slide_count!==1?"s":"")+")";
+if(d.preview){sP.style.display="block";sP.textContent=d.preview}
+state.slides=d.slides;cB.disabled=false;
+}catch(e){fI.className="file-info error";fI.innerHTML="<strong>Error:</strong> "+e.message;sP.style.display="none";cB.disabled=true}
+}
+cB.onclick=()=>{renderHistory();showScreen("screen-config")};
+// Check for saved progress on load
+(function(){const p=loadProgress();if(p){document.getElementById("resume-yes").onclick=()=>{document.getElementById("resume-banner").classList.remove("show");state=p;state.quizActive=true;startQuiz(true)};document.getElementById("resume-no").onclick=()=>{clearProgress();document.getElementById("resume-banner").classList.remove("show")}}})();
+// CONFIG
+const gB=document.getElementById("generate-btn"),nI=document.getElementById("num-questions"),dS=document.getElementById("difficulty");
+const sp=document.getElementById("spinner"),shQ=document.getElementById("shuffle-q"),shO=document.getElementById("shuffle-o"),qT=document.getElementById("quiz-timer");
+gB.onclick=async()=>{
+hideCfgErr();const n=parseInt(nI.value);
+if(isNaN(n)||n<5||n>30){showCfgErr("Enter 5-30.");return}
+if(!state.slides||!state.slides.length){showCfgErr("Re-upload file.");return}
+gB.disabled=true;gB.textContent="Generating…";sp.classList.add("active");
+state.shuffleQ=shQ.checked;state.shuffleO=shO.checked;
+const timerVal=parseInt(qT.value);state.timerMax=timerVal*60;state.totalTime=state.timerMax;
+try{
+const fd=new FormData();fd.append("slides",JSON.stringify(state.slides));fd.append("num_questions",n);fd.append("difficulty",dS.value);
+const r=await fetch("/generate",{method:"POST",body:fd});
+const d=await r.json();
+if(!r.ok)throw new Error(d.error||"Failed");
+if(!d.questions||!d.questions.length)throw new Error("No questions.");
+state.questions=d.questions;state.currentQ=0;state.answers={};state.timerSeconds=0;state.quizActive=true;
+if(state.shuffleQ)shuffleArr(state.questions);
+if(state.shuffleO){state.optionMap={};state.questions.forEach(q=>{const letters=["A","B","C","D"];const opts={...q.options};const correct=q.correct_answer;const correctText=opts[correct];shuffleArr(letters);q.options={};letters.forEach((l,i)=>{const origLetter=["A","B","C","D"][i];q.options[l]=opts[origLetter];if(opts[origLetter]===correctText)q.correct_answer=l});state.optionMap[q.id]=letters})}
+clearProgress();startQuiz(false);
+}catch(e){showCfgErr(e.message)}
+finally{gB.disabled=false;gB.textContent="🚀 Generate Quiz";sp.classList.remove("active")}};
+// QUIZ
+const qC=document.getElementById("quiz-content"),pV=document.getElementById("prev-btn"),nX=document.getElementById("next-btn");
+const qCt=document.getElementById("q-counter"),pF=document.getElementById("progress-fill"),tM=document.getElementById("timer");
+function startQuiz(resume){showScreen("screen-quiz");if(state.timerInterval)clearInterval(state.timerInterval);if(!resume)state.timerSeconds=0;
+state.timerInterval=setInterval(()=>{state.timerSeconds++;if(state.timerMax>0){const rem=state.timerMax-state.timerSeconds;if(rem<=0){clearInterval(state.timerInterval);autoSubmit()}else{updateTimerDisplay(rem)}}else{const m=String(Math.floor(state.timerSeconds/60)).padStart(2,"0");const s=String(state.timerSeconds%60).padStart(2,"0");tM.textContent=m+":"+s}},1000);renderQ()}
+function updateTimerDisplay(rem){const m=String(Math.floor(rem/60)).padStart(2,"0");const s=String(rem%60).padStart(2,"0");tM.textContent=m+":"+s;tM.className="timer"+(rem<=30?" danger":rem<=60?" warning":"")}
+function autoSubmit(){showError("⏰ Time is up! Auto-submitting…");setTimeout(()=>{if(state.timerInterval)clearInterval(state.timerInterval);showResults()},1500)}
+function renderQ(){const q=state.questions[state.currentQ];if(!q){showResults();return}
+qCt.textContent=(state.currentQ+1)+" of "+state.questions.length;pF.style.width=((state.currentQ+1)/state.questions.length*100)+"%";pV.disabled=state.currentQ===0;
+const last=state.currentQ===state.questions.length-1;nX.textContent=last?"Submit Quiz":"Next →";nX.className="btn "+(last?"btn-success":"btn-primary");
+let h="<div class=\"q-actions\">";
+if(q.hint)h+=`<button class="hint-btn" data-q="${q.id}">💡 Hint</button>`;
+if(ttsEnabled)h+=`<button class="tts-btn" data-q="${q.id}">🔊 Read Aloud</button>`;
+h+="</div><div class=\"question-text\">"+(state.currentQ+1)+". "+q.question+"</div><div class=\"hint-box\" id=\"hint-"+q.id+"\">"+q.hint+"</div><div class=\"options\">";
+["A","B","C","D"].forEach(l=>{const sel=state.answers[q.id]===l?" selected":"";h+="<label class=\"option"+sel+"\" data-q=\""+q.id+"\" data-l=\""+l+"\"><span class=\"letter\">"+l+"</span><span>"+q.options[l]+"</span><input type=\"radio\" name=\"q"+q.id+"\" value=\""+l+"\""+(sel?" checked":"")+"></label>"});
+h+="</div>";qC.innerHTML=h;
+document.querySelectorAll(".option").forEach(el=>{el.onclick=()=>{state.answers[parseInt(el.dataset.q)]=el.dataset.l;saveProgress();renderQ()}});
+document.querySelectorAll(".hint-btn").forEach(el=>{el.onclick=()=>{const id=el.dataset.q;document.getElementById("hint-"+id).classList.toggle("show")}});
+document.querySelectorAll(".tts-btn").forEach(el=>{el.onclick=()=>{const id=parseInt(el.dataset.q);const qq=state.questions.find(q=>q.id===id);if(!qq)return;let txt=qq.question;["A","B","C","D"].forEach(l=>{txt+=". Option "+l+": "+qq.options[l]});speakText(txt)}})}
+pV.onclick=()=>{if(state.currentQ>0){state.currentQ--;renderQ()}};
+nX.onclick=()=>{const q=state.questions[state.currentQ];if(state.answers[q.id]===undefined){showError("Please select an answer.");return}hideError();if(state.currentQ===state.questions.length-1){if(state.timerInterval)clearInterval(state.timerInterval);state.quizActive=false;clearProgress();showResults()}else{state.currentQ++;saveProgress();renderQ()}};
+// RESULTS
+const sC=document.getElementById('score-card'),rL=document.getElementById('review-list'),rT=document.getElementById('retake-btn'),nQ=document.getElementById('new-quiz-btn');
+const rWB=document.getElementById('review-wrong-btn'),sAB=document.getElementById('show-all-btn'),pB=document.getElementById('pdf-btn');
+let allQuestions=[],allAnswers={};
+function showResults(){showScreen('screen-results');let s=0;state.questions.forEach(q=>{if(state.answers[q.id]===q.correct_answer)s++});
+const t=state.questions.length,p=Math.round(s/t*100);let pc='percentage-low';if(p>=80)pc='percentage-high';else if(p>=50)pc='percentage-mid';
+sC.innerHTML='<div class="score-number">'+s+' / '+t+'</div><div class="score-percentage '+pc+'">'+p+'%</div><div class="score-label">'+(p>=80?'Excellent! 🎉':p>=50?'Good! 💪':'Keep studying 📚')+'</div>';
+saveScore(s,t,p);allQuestions=state.questions;allAnswers={...state.answers};
+renderReview(state.questions,state.answers);
+const wrongCount=state.questions.filter(q=>state.answers[q.id]!==q.correct_answer).length;
+rWB.style.display=wrongCount?'inline-flex':'none';sAB.style.display='none'}
+function renderReview(qs,ans){let h='';qs.forEach((q,i)=>{const u=ans[q.id]||'N/A',cor=u===q.correct_answer,cls=cor?'correct':'wrong';
+h+='<div class="review-item '+cls+'"><div class="review-q">'+(i+1)+'. '+q.question+'</div>';
+if(q.hint)h+='<div class="explanation" style="margin-bottom:8px"><strong>💡 Hint:</strong> '+q.hint+'</div>';
+h+='<div class="review-answer '+(cor?'correct-ans':'wrong-ans')+'"><span class="label">You:</span> '+u+'. '+(q.options[u]||'')+'</div>';
+h+='<div class="review-answer correct-ans"><span class="label">Correct:</span> '+q.correct_answer+'. '+q.options[q.correct_answer]+'</div>';
+if(!cor&&q.explanations&&q.explanations[u])h+='<div class="explanation"><strong>💡 Why wrong:</strong> '+q.explanations[u]+'</div>';
+h+='</div>'});rL.innerHTML=h}
+rWB.onclick=()=>{const wrong=allQuestions.filter(q=>allAnswers[q.id]!==q.correct_answer);renderReview(wrong,allAnswers);rWB.style.display='none';sAB.style.display='inline-flex'};
+sAB.onclick=()=>{renderReview(allQuestions,allAnswers);sAB.style.display='none';rWB.style.display=allQuestions.filter(q=>allAnswers[q.id]!==q.correct_answer).length?'inline-flex':'none'};
+pB.onclick=()=>{window.print()};
+rT.onclick=()=>{state.currentQ=0;state.answers={};state.timerSeconds=0;state.timerMax=state.totalTime;state.quizActive=true;if(state.timerInterval)clearInterval(state.timerInterval);startQuiz(false)};
+nQ.onclick=()=>{state={slides:null,questions:[],currentQ:0,answers:{},timerSeconds:0,timerMax:0,timerInterval:null,shuffleQ:false,shuffleO:false,optionMap:{},quizActive:false,totalTime:0};if(state.timerInterval)clearInterval(state.timerInterval);fI.style.display='none';sP.style.display='none';cB.disabled=true;fi.value='';showScreen('screen-upload');clearProgress()};
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# --- Environment variables ---
+.env
+.env.*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+*.egg-info/
+
+# Testing / tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+venv/
+.venv/
+
+# --- Logs ---
+*.log
+
+# --- Build / dist ---
+dist/
+build/
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- Project uploads (local user files) ---
+uploads/
+
